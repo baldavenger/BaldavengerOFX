@@ -8,7 +8,7 @@ test -z "$(git status --porcelain)"
 mkdir -p dist
 stage=$(mktemp -d "$PWD/build/package.XXXXXX")
 mkdir -p "$stage/$name/Plugins"
-cp README.md LICENSE NOTICE.txt "$stage/$name/"
+cp README.md APPLE-SILICON.md LICENSE NOTICE.txt "$stage/$name/"
 for plugin in ARM64/*/*.arm64.ofx.bundle; do
     cp -R "$plugin" "$stage/$name/Plugins/"
 done
