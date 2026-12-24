@@ -1,3 +1,4 @@
+// BaldavengerOFX macOS Apple Silicon, 2026-12-24: Apple Silicon port. See README.md.
 #import <Metal/Metal.h>
 
 #include <unordered_map>
@@ -486,8 +487,6 @@ const char* kernelSource =  \
 "\n";
 
 std::mutex s_PipelineQueueMutex;
-typedef std::unordered_map<id<MTLCommandQueue>, id<MTLComputePipelineState>> PipelineQueueMap;
-PipelineQueueMap s_PipelineQueueMap;
 
 void RunMetalKernel(void* p_CmdQ, float* p_Input, float* p_Output, int p_Width, int p_Height, int* p_Switch, float* p_Log, float* p_Sat, 
 float *p_Hue1, float *p_Hue2, float *p_Hue3, int p_Display, float* p_Blur, int p_Math, int p_HueMedian, int p_Isolate)
@@ -506,11 +505,10 @@ const char* transpose			= "k_transpose";
 const char* hueStageKernel		= "k_hueStageKernel";
 const char* finalStageKernel	= "k_finalStageKernel";
 
-id<MTLCommandQueue>				queue = static_cast<id<MTLCommandQueue> >(p_CmdQ);
+id<MTLCommandQueue>				queue = (__bridge id<MTLCommandQueue>)p_CmdQ;
 id<MTLDevice>					device = queue.device;
 id<MTLLibrary>					metalLibrary;
 id<MTLFunction>					kernelFunction;
-id<MTLComputePipelineState>		pipelineState;
 id<MTLBuffer>					tempBuffer;
 id<MTLComputePipelineState>    _logStageKernel;
 id<MTLComputePipelineState>    _hueMedian;
@@ -523,17 +521,11 @@ id<MTLComputePipelineState>    _finalStageKernel;
 NSError* err;
 std::unique_lock<std::mutex> lock(s_PipelineQueueMutex);
 
-const auto it = s_PipelineQueueMap.find(queue);
-if (it == s_PipelineQueueMap.end()) {
-s_PipelineQueueMap[queue] = pipelineState;
-} else {
-pipelineState = it->second;
-}   
+   
 
 MTLCompileOptions* options	=	[MTLCompileOptions new];
 options.fastMathEnabled		=	YES;
 metalLibrary				=	[device newLibraryWithSource:@(kernelSource) options:options error:&err];
-[options release];
 
 tempBuffer 					= 	[device newBufferWithLength:bufferLength options:0];
 
@@ -565,11 +557,9 @@ kernelFunction  			=	[metalLibrary newFunctionWithName:[NSString stringWithUTF8S
 
 _finalStageKernel			=	[device newComputePipelineStateWithFunction:kernelFunction error:&err];
 
-[metalLibrary release];
-[kernelFunction release];
 
-id<MTLBuffer> srcDeviceBuf = reinterpret_cast<id<MTLBuffer> >(const_cast<float *>(p_Input));
-id<MTLBuffer> dstDeviceBuf = reinterpret_cast<id<MTLBuffer> >(p_Output);
+id<MTLBuffer> srcDeviceBuf = (__bridge id<MTLBuffer>)(void *)p_Input;
+id<MTLBuffer> dstDeviceBuf = (__bridge id<MTLBuffer>)(void *)p_Output;
 
 id<MTLCommandBuffer> commandBuffer = [queue commandBuffer];
 commandBuffer.label = [NSString stringWithFormat:@"RunMetalKernel"];
@@ -732,5 +722,4 @@ if (p_Blur[3] > 0.0f) {
 
 [computeEncoder endEncoding];
 [commandBuffer commit];
-[tempBuffer release];
 }

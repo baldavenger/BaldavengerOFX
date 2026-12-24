@@ -1,6 +1,7 @@
-#include "../ACESPlugin.h"
+// BaldavengerOFX macOS Apple Silicon, 2026-12-24: Apple Silicon port. See README.md.
+#include "ACESPlugin.h"
 
-#include "../ACES_LIB_CPU.h"
+#include "ACES_LIB_CPU.h"
 
 #include <cstring>
 #include <cmath>
@@ -13,7 +14,7 @@ using std::string;
 #include "ofxsMultiThread.h"
 #include "ofxsProcessing.h"
 #include "ofxsLog.h"
-#include "../exprtk.hpp"
+#include "exprtk.hpp"
 
 #ifdef __APPLE__
 #define kPluginScript "/Library/Application Support/Blackmagic Design/DaVinci Resolve/LUT/ACES_DCTL/"
@@ -663,7 +664,7 @@ class ACES : public OFX::ImageProcessor
 public:
 explicit ACES(OFX::ImageEffect& p_Instance);
 
-virtual void processImagesMetal();
+
 virtual void multiThreadProcessImages(OfxRectI p_ProcWindow);
 
 void setSrcImg(OFX::Image* p_SrcImg);
@@ -697,29 +698,6 @@ int _switch[3];
 
 ACES::ACES(OFX::ImageEffect& p_Instance)
 : OFX::ImageProcessor(p_Instance) {}
-
-#ifdef __APPLE__
-extern void RunMetalKernel(void* p_CmdQ, const float* p_Input, float* p_Output, int p_Width, int p_Height, 
-int p_Direction, int p_CSCIN, int p_IDT, int p_LMT, int p_CSCOUT, int p_RRT, int p_InvRRT, 
-int p_ODT, int p_InvODT, float p_Exposure, float* p_LMTScale, float *p_GCompress, int p_GInvert, 
-float *p_Lum, int p_DISPLAY, int p_LIMIT, int p_EOTF, int p_SURROUND, int *p_Switch);
-#endif
-
-void ACES::processImagesMetal()
-{
-#ifdef __APPLE__
-const OfxRectI& bounds = _srcImg->getBounds();
-const int width = bounds.x2 - bounds.x1;
-const int height = bounds.y2 - bounds.y1;
-
-float* input = static_cast<float*>(_srcImg->getPixelData());
-float* output = static_cast<float*>(_dstImg->getPixelData());
-
-RunMetalKernel(_pMetalCmdQ, input, output, width, height, _direction, _cscin, _idt, _lmt, _cscout, _rrt, 
-_invrrt, _odt, _invodt, _exposure, _lmtscale, _gcompress, _ginvert, _lum, _display, 
-_limit, _eotf, _surround, _switch);
-#endif
-}
 
 void ACES::multiThreadProcessImages(OfxRectI p_ProcWindow)
 {
@@ -2382,7 +2360,7 @@ exprtk::symbol_table<double> symbol_table;
 symbol_table.add_variable("x",temPix);
 MathProperties exprLUT_props = {kParamMathLUT, exprLUT, true};
 exprtk::function_compositor<double> compositor(symbol_table);
-compositor.add("lerp", " a*(c-b)+b;", "a","b","c");
+compositor.add(decltype(compositor)::function().name("lerp").expression("a*(c-b)+b;").vars("a","b","c"));
 
 MathProperties E = exprLUT_props;
 exprtk::expression<double> expressionLUT;
@@ -2424,7 +2402,7 @@ exprtk::symbol_table<double> symbol_table;
 symbol_table.add_variable("x",temPix);
 MathProperties exprLUT_props = {kParamMathLUT, exprLUT, true};
 exprtk::function_compositor<double> compositor(symbol_table);
-compositor.add("lerp", " a*(c-b)+b;", "a","b","c");
+compositor.add(decltype(compositor)::function().name("lerp").expression("a*(c-b)+b;").vars("a","b","c"));
 
 MathProperties E = exprLUT_props;
 exprtk::expression<double> expressionLUT;
@@ -3099,7 +3077,8 @@ p_Desc.setRenderTwiceAlways(false);
 p_Desc.setSupportsMultipleClipPARs(kSupportsMultipleClipPARs);
 
 #ifdef __APPLE__
-p_Desc.setSupportsMetalRender(true);
+// Use the original CPU renderer. The M3 Metal compiler crashes on k_InvODT.
+p_Desc.setSupportsMetalRender(false);
 #endif
 }
 
