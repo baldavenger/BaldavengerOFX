@@ -1,3 +1,4 @@
+// BaldavengerOFX macOS Apple Silicon, 2026-12-24: Apple Silicon port. See README.md.
 #include "MatrixPlugin.h"
 
 #include <cstring>
@@ -380,7 +381,7 @@ if (reply == OFX::Message::eMessageReplyYes) {
 m_MatrixR->getValueAtTime(p_Args.time, rScale.r, rScale.g, rScale.b);
 m_MatrixG->getValueAtTime(p_Args.time, gScale.r, gScale.g, gScale.b);
 m_MatrixB->getValueAtTime(p_Args.time, bScale.r, bScale.g, bScale.b);
-float MatrixA[9] = {rScale.r, rScale.g, rScale.b, gScale.r, gScale.g, gScale.b, bScale.r, bScale.g, bScale.b};
+float MatrixA[9] = {static_cast<float>(rScale.r), static_cast<float>(rScale.g), static_cast<float>(rScale.b), static_cast<float>(gScale.r), static_cast<float>(gScale.g), static_cast<float>(gScale.b), static_cast<float>(bScale.r), static_cast<float>(bScale.g), static_cast<float>(bScale.b)};
 float midi;
 float Matmin = MatrixA[0];
 for(int m = 1; m < 9; m++) {
@@ -488,7 +489,7 @@ if(p_ParamName == "Button1")
 m_MatrixR->getValueAtTime(p_Args.time, rScale.r, rScale.g, rScale.b);
 m_MatrixG->getValueAtTime(p_Args.time, gScale.r, gScale.g, gScale.b);
 m_MatrixB->getValueAtTime(p_Args.time, bScale.r, bScale.g, bScale.b);
-float Matrix[9] = {rScale.r, rScale.g, rScale.b, gScale.r, gScale.g, gScale.b, bScale.r, bScale.g, bScale.b};
+float Matrix[9] = {static_cast<float>(rScale.r), static_cast<float>(rScale.g), static_cast<float>(rScale.b), static_cast<float>(gScale.r), static_cast<float>(gScale.g), static_cast<float>(gScale.b), static_cast<float>(bScale.r), static_cast<float>(bScale.g), static_cast<float>(bScale.b)};
 
 int lumaMath;
 m_LuminanceMath->getValueAtTime(p_Args.time, lumaMath);
@@ -573,7 +574,7 @@ if(p_ParamName == "Button2")
 m_MatrixR->getValueAtTime(p_Args.time, rScale.r, rScale.g, rScale.b);
 m_MatrixG->getValueAtTime(p_Args.time, gScale.r, gScale.g, gScale.b);
 m_MatrixB->getValueAtTime(p_Args.time, bScale.r, bScale.g, bScale.b);
-float Matrix[9] = {rScale.r, rScale.g, rScale.b, gScale.r, gScale.g, gScale.b, bScale.r, bScale.g, bScale.b};
+float Matrix[9] = {static_cast<float>(rScale.r), static_cast<float>(rScale.g), static_cast<float>(rScale.b), static_cast<float>(gScale.r), static_cast<float>(gScale.g), static_cast<float>(gScale.b), static_cast<float>(bScale.r), static_cast<float>(bScale.g), static_cast<float>(bScale.b)};
 
 bool luma = m_Luma->getValueAtTime(p_Args.time);
 int lumaswitch = luma ? 1 : 0;
@@ -719,7 +720,7 @@ if(p_ParamName == "Button3")
 m_MatrixR->getValueAtTime(p_Args.time, rScale.r, rScale.g, rScale.b);
 m_MatrixG->getValueAtTime(p_Args.time, gScale.r, gScale.g, gScale.b);
 m_MatrixB->getValueAtTime(p_Args.time, bScale.r, bScale.g, bScale.b);
-float Matrix[9] = {rScale.r, rScale.g, rScale.b, gScale.r, gScale.g, gScale.b, bScale.r, bScale.g, bScale.b};
+float Matrix[9] = {static_cast<float>(rScale.r), static_cast<float>(rScale.g), static_cast<float>(rScale.b), static_cast<float>(gScale.r), static_cast<float>(gScale.g), static_cast<float>(gScale.b), static_cast<float>(bScale.r), static_cast<float>(bScale.g), static_cast<float>(bScale.b)};
 
 int lumaMath;
 m_LuminanceMath->getValueAtTime(p_Args.time, lumaMath);

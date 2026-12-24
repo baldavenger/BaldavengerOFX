@@ -1,3 +1,4 @@
+// BaldavengerOFX macOS Apple Silicon 2026-12-24: update ExprTk function registration.
 #include "ResolveMathPlugin.h"
 #include <cstring>
 #include <cmath>
@@ -224,7 +225,7 @@ E[i].content = replace_pattern(E[i].content,"param4.","param4_");
 }
 exprtk::function_compositor<float> compositor(symbol_table);
 // define function lerp(a,b,c) {a*(c-b)+b}
-compositor.add("lerp", " a*(c-b)+b;", "a","b","c");
+compositor.add(decltype(compositor)::function().name("lerp").expression("a*(c-b)+b;").vars("a","b","c"));
 exprtk::expression<float> expressionR;
 expressionR.register_symbol_table(symbol_table);
 exprtk::parser<float> parserR;
@@ -794,7 +795,7 @@ E[i].content = replace_pattern(E[i].content,"param3.","param3_");
 E[i].content = replace_pattern(E[i].content,"param4.","param4_");
 }
 exprtk::function_compositor<double> compositor(symbol_table);
-compositor.add("lerp", " a*(c-b)+b;", "a","b","c");
+compositor.add(decltype(compositor)::function().name("lerp").expression("a*(c-b)+b;").vars("a","b","c"));
 exprtk::expression<double> expressionR;
 expressionR.register_symbol_table(symbol_table);
 exprtk::parser<double> parserR;
@@ -937,7 +938,7 @@ E[i].content = replace_pattern(E[i].content,"param4.","param4_");
 }
 
 exprtk::function_compositor<double> compositor(symbol_table);
-compositor.add("lerp", " a*(c-b)+b;", "a","b","c");
+compositor.add(decltype(compositor)::function().name("lerp").expression("a*(c-b)+b;").vars("a","b","c"));
 exprtk::expression<double> expressionR;
 expressionR.register_symbol_table(symbol_table);
 exprtk::parser<double> parserR;

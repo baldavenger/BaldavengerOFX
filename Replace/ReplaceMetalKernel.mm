@@ -1,3 +1,4 @@
+// BaldavengerOFX macOS Apple Silicon, 2026-12-24: Apple Silicon port. See README.md.
 #import <Metal/Metal.h>
 
 #include <unordered_map>
@@ -293,8 +294,6 @@ const char* kernelSource =  \
 "\n";
 
 std::mutex s_PipelineQueueMutex;
-typedef std::unordered_map<id<MTLCommandQueue>, id<MTLComputePipelineState>> PipelineQueueMap;
-PipelineQueueMap s_PipelineQueueMap;
 
 void RunMetalKernel(void* p_CmdQ, const float* p_Input, float* p_Output, int p_Width, int p_Height, float* p_Hue, 
 float* p_Sat, float* p_Val, int OutputAlpha, int DisplayAlpha, float mix, float* p_Blur)
@@ -309,11 +308,10 @@ const char* erode2				= "k_erode2";
 const char* dilate1				= "k_dilate1";
 const char* dilate2				= "k_dilate2";
 
-id<MTLCommandQueue>				queue = static_cast<id<MTLCommandQueue> >(p_CmdQ);
+id<MTLCommandQueue>				queue = (__bridge id<MTLCommandQueue>)p_CmdQ;
 id<MTLDevice>					device = queue.device;
 id<MTLLibrary>					metalLibrary;
 id<MTLFunction>					kernelFunction;
-id<MTLComputePipelineState>		pipelineState;
 id<MTLBuffer>					tempBuffer;
 id<MTLComputePipelineState>     _ReplaceKernelA;
 id<MTLComputePipelineState>     _ReplaceKernelB;
@@ -328,12 +326,7 @@ id<MTLComputePipelineState>     _dilate2;
 NSError* err;
 std::unique_lock<std::mutex> lock(s_PipelineQueueMutex);
 
-const auto it = s_PipelineQueueMap.find(queue);
-if (it == s_PipelineQueueMap.end()) {
-s_PipelineQueueMap[queue] = pipelineState;
-} else {
-pipelineState = it->second;
-}   
+   
 
 MTLCompileOptions* options	=	[MTLCompileOptions new];
 options.fastMathEnabled		=	YES;
@@ -342,132 +335,102 @@ if (!(metalLibrary = [device newLibraryWithSource:@(kernelSource) options:option
 fprintf(stderr, "Failed to load metal library, %s\n", err.localizedDescription.UTF8String);
 return;
 }
-[options release];
 
 tempBuffer = [device newBufferWithLength:bufferLength options:0];
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:ReplaceKernelA]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_ReplaceKernelA = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:ReplaceKernelB]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_ReplaceKernelB = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:gaussian]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_gaussian = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:transpose]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_transpose = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:garbageCore]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_garbageCore = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:erode1]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_erode1 = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:erode2]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_erode2 = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:dilate1]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_dilate1 = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:dilate2]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_dilate2 = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
-[metalLibrary release];
-[kernelFunction release];
 
-id<MTLBuffer> srcDeviceBuf = reinterpret_cast<id<MTLBuffer> >(const_cast<float *>(p_Input));
-id<MTLBuffer> dstDeviceBuf = reinterpret_cast<id<MTLBuffer> >(p_Output);
+id<MTLBuffer> srcDeviceBuf = (__bridge id<MTLBuffer>)(void *)p_Input;
+id<MTLBuffer> dstDeviceBuf = (__bridge id<MTLBuffer>)(void *)p_Output;
 
 id<MTLCommandBuffer> commandBuffer = [queue commandBuffer];
 commandBuffer.label = [NSString stringWithFormat:@"RunMetalKernel"];
@@ -544,5 +507,4 @@ if (radD > 0) {
 
 [computeEncoder endEncoding];
 [commandBuffer commit];
-[tempBuffer release];
 }

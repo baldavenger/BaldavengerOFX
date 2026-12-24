@@ -1,3 +1,4 @@
+// BaldavengerOFX macOS Apple Silicon, 2026-12-24: Apple Silicon port. See README.md.
 #import <Metal/Metal.h>
 
 #include <unordered_map>
@@ -79,30 +80,22 @@ const char* kernelSource =  \
 "\n";
 
 std::mutex s_PipelineQueueMutex;
-typedef std::unordered_map<id<MTLCommandQueue>, id<MTLComputePipelineState>> PipelineQueueMap;
-PipelineQueueMap s_PipelineQueueMap;
 
 void RunMetalKernel(void* p_CmdQ, const float* p_Input, float* p_Output, 
 int p_Width, int p_Height, float* p_Scales, int* p_Switch, int p_Source)
 {
 const char* SoftClipKernel		= "k_softclipKernel";
 
-id<MTLCommandQueue>				queue = static_cast<id<MTLCommandQueue> >(p_CmdQ);
+id<MTLCommandQueue>				queue = (__bridge id<MTLCommandQueue>)p_CmdQ;
 id<MTLDevice>					device = queue.device;
 id<MTLLibrary>					metalLibrary;
 id<MTLFunction>					kernelFunction;
-id<MTLComputePipelineState>		pipelineState;
 id<MTLComputePipelineState>     _SoftClipKernel;
 
 NSError* err;
 std::unique_lock<std::mutex> lock(s_PipelineQueueMutex);
 
-const auto it = s_PipelineQueueMap.find(queue);
-if (it == s_PipelineQueueMap.end()) {
-s_PipelineQueueMap[queue] = pipelineState;
-} else {
-pipelineState = it->second;
-}   
+   
 
 MTLCompileOptions* options	=	[MTLCompileOptions new];
 options.fastMathEnabled		=	YES;
@@ -111,26 +104,20 @@ if (!(metalLibrary = [device newLibraryWithSource:@(kernelSource) options:option
 fprintf(stderr, "Failed to load metal library, %s\n", err.localizedDescription.UTF8String);
 return;
 }
-[options release];
 
 if (!(kernelFunction = [metalLibrary newFunctionWithName:[NSString stringWithUTF8String:SoftClipKernel]])) {
 fprintf(stderr, "Failed to retrieve kernel\n");
-[metalLibrary release];
 return;
 }
 
 if (!(_SoftClipKernel = [device newComputePipelineStateWithFunction:kernelFunction error:&err])) {
 fprintf(stderr, "Unable to compile, %s\n", err.localizedDescription.UTF8String);
-[metalLibrary release];
-[kernelFunction release];
 return;
 }
 
-[metalLibrary release];
-[kernelFunction release];
 
-id<MTLBuffer> srcDeviceBuf = reinterpret_cast<id<MTLBuffer> >(const_cast<float *>(p_Input));
-id<MTLBuffer> dstDeviceBuf = reinterpret_cast<id<MTLBuffer> >(p_Output);
+id<MTLBuffer> srcDeviceBuf = (__bridge id<MTLBuffer>)(void *)p_Input;
+id<MTLBuffer> dstDeviceBuf = (__bridge id<MTLBuffer>)(void *)p_Output;
 
 id<MTLCommandBuffer> commandBuffer = [queue commandBuffer];
 commandBuffer.label = [NSString stringWithFormat:@"RunMetalKernel"];

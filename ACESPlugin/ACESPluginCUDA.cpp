@@ -1,3 +1,4 @@
+// BaldavengerOFX macOS Apple Silicon 2026-12-24: update ExprTk function registration.
 #include "ACESPlugin.h"
 
 #include "ACES_LIB_CPU.h"
@@ -2376,7 +2377,7 @@ exprtk::symbol_table<double> symbol_table;
 symbol_table.add_variable("x",temPix);
 MathProperties exprLUT_props = {kParamMathLUT, exprLUT, true};
 exprtk::function_compositor<double> compositor(symbol_table);
-compositor.add("lerp", " a*(c-b)+b;", "a","b","c");
+compositor.add(decltype(compositor)::function().name("lerp").expression("a*(c-b)+b;").vars("a","b","c"));
 
 MathProperties E = exprLUT_props;
 exprtk::expression<double> expressionLUT;
@@ -2418,7 +2419,7 @@ exprtk::symbol_table<double> symbol_table;
 symbol_table.add_variable("x",temPix);
 MathProperties exprLUT_props = {kParamMathLUT, exprLUT, true};
 exprtk::function_compositor<double> compositor(symbol_table);
-compositor.add("lerp", " a*(c-b)+b;", "a","b","c");
+compositor.add(decltype(compositor)::function().name("lerp").expression("a*(c-b)+b;").vars("a","b","c"));
 
 MathProperties E = exprLUT_props;
 exprtk::expression<double> expressionLUT;
